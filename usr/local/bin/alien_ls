@@ -1,0 +1,54 @@
+#!/usr/bin/bash
+
+    ls_color=0
+
+for arg in "$@"; do
+    case "$arg" in
+        --color=auto)
+        ;;
+        --color=always)
+            (( $ls_color < 1 )) && ls_color=1
+        ;;
+        --color=never)
+            (( $ls_color < 2 )) && ls_color=2
+        ;;
+        -d | --directory | --)
+            filtered_arg+=("$arg")
+        ;;
+        -*)
+            ls_color=3
+            break
+        ;;
+        *)
+            filtered_arg+=("$arg")
+        ;;
+    esac
+done
+
+colorize() {
+    LC_ALL=C GREP_COLORS='ms=1;35' command grep --color=always -E '([r-][w-][x-]){3}| [A-Z][a-z]{2} +[0-9]{1,2} |$' \
+        | LC_ALL=C GREP_COLORS='ms=1;31' command grep --color=always -E '^b|\broot\b|$' \
+        | LC_ALL=C GREP_COLORS='ms=1;34' command grep --color=always -E '^d|$' \
+        | LC_ALL=C GREP_COLORS='ms=1;36' command grep --color=always -E '^l|$' \
+        | LC_ALL=C GREP_COLORS='ms=1;33' command grep --color=always -E '^c|$' \
+        | LC_ALL=C GREP_COLORS='ms=1;32' command grep --color=always -E '^-|^(total)|->|$'
+}
+
+case "$ls_color" in
+    0)
+        if [ -t 1 ]; then
+            command ls --color=always -FAXhl "${filtered_arg[@]}" | colorize
+        else
+            command ls -FAXhl "$@"
+        fi
+    ;;
+    1)
+        command ls --color=always -FAXhl "${filtered_arg[@]}" | colorize
+    ;;
+    2)
+        command ls -FAXhl "$@"
+    ;;
+    3)
+        command ls "$@"
+    ;;
+esac

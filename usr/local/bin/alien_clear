@@ -1,0 +1,12 @@
+#!/usr/bin/bash
+
+case "$1" in
+    '')
+        command clear
+        command tput cup 4 0
+        command alien_fastfetch
+    ;;
+    *)
+        command clear "$@"
+    ;;
+esac

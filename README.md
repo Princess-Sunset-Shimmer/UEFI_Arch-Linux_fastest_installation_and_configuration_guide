@@ -137,6 +137,7 @@ you can login as `root` and configure your brand new **/\rch Linux** now
 - [language and timezone](#language-and-timezone "goto language-and-timezone")
 - [sound system](#sound-system "goto sound-system")
 - [make linux console more awesome and cooler](#make-linux-console-more-awesome-and-cooler "goto make-linux-console-more-awesome-and-cooler")
+- [bash configuration and command alias](#bash-configuration-and-command-alias "goto bash-configuration-and-command-alias")
 - [other packages](#other-packages "goto other-packages")
 ## .user setup
 - set **hostname**
@@ -623,6 +624,7 @@ then
 ```lua
         tmux source-file /etc/tmux.conf
 ```
+## .bash configuration and command alias
 - enhance Bash-Tab-Completion
 ```sh
 set show-all-if-unmodified on

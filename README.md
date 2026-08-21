@@ -624,18 +624,6 @@ then
 ```lua
         tmux source-file /etc/tmux.conf
 ```
-## .bash configuration and command alias
-- enhance Bash-Tab-Completion
-```sh
-set show-all-if-unmodified on
-set show-all-if-ambiguous on
-set colored-stats on
-set visible-stats on
-set mark-symlinked-directories on
-set colored-completion-prefix on
-set menu-complete-display-prefix on
-```
-add Above-Contents to your `/etc/inputrc` file
 - use Mouse in console
 ```c
         systemctl enable gpm
@@ -669,6 +657,20 @@ unset -f append_path
 unset TERMCAP
 unset MANPATH
 ```
+
+## .bash configuration and command alias
+- enhance Bash-Tab-Completion
+```sh
+set show-all-if-unmodified on
+set show-all-if-ambiguous on
+set colored-stats on
+set visible-stats on
+set mark-symlinked-directories on
+set colored-completion-prefix on
+set menu-complete-display-prefix on
+```
+add Above-Contents to your `/etc/inputrc` file
+
 - System-Wide bash configuration
 
 ensure all User-Specific bash Config-File `~/.bashrc` have been removed\

@@ -1,0 +1,16 @@
+#!/usr/bin/bash
+
+if (( $# == 0 )); then
+    hcmd=$(
+        command history \
+            | LC_ALL=C command grep --color=always -E ' [0-9]+ |$' \
+            | command fzf \
+                --ansi -e --cycle --color=base16 --scheme=history \
+                --info=inline-right --input-border=sharp \
+                --tac --gutter='|' --pointer='[>' --list-border=sharp \
+            | command awk '{$1=""}1' 
+    )
+    [ -n "$hcmd" ] && command eval "$hcmd"
+else
+    command history "$@"
+fi

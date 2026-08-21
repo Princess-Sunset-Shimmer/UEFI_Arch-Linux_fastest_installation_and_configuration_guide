@@ -1,0 +1,123 @@
+#!/usr/bin/bash
+
+if [[ -z "$FZF_DEFAULT_OPTS" && -z "$FZF_DEFAULT_OPTS_FILE" ]]; then
+        options=(
+            --ansi
+            --color=base16
+            --info=inline-right
+            --input-border=sharp
+            --layout=reverse-list
+            --multi
+            --cycle
+            --gutter='|'
+            --gutter-raw='|'
+            --pointer='[>'
+            --list-border=sharp
+        )
+        style='default'
+        style_lock=0
+
+    for arg in "$@"; do
+        case "$arg" in
+            --ansi|-m|--multi|--cycle)
+            ;;
+            --color=*)
+                options[1]="$arg"
+            ;;
+            --info=*)
+                options[2]="$arg"
+            ;;
+            --input-border=*)
+                options[3]="$arg"
+            ;;
+            --layout=*)
+                options[4]="$arg"
+            ;;
+            --gutter=*)
+                options[7]="$arg"
+            ;;
+            --gutter-raw=*)
+                options[8]="$arg"
+            ;;
+            --pointer=*)
+                options[9]="$arg"
+            ;;
+            --list-border=*)
+                options[10]="$arg"
+            ;;
+            --no-logo)
+                (( $style_lock == 0 )) && style="$arg"
+            ;;
+            --version)
+                if (( $style_lock < 1 )); then
+                    style_lock=1
+                    style="$arg"
+                fi
+            ;;
+            -h | --help)
+                if (( $style_lock < 2 )); then
+                    style_lock=2
+                    style="$arg"
+                fi
+            ;;
+            --man)
+                if (( $style_lock < 3 )); then
+                    style="$arg"
+                    break
+                fi
+            ;;
+            --preview*)
+                style='--no-logo'
+                extended_options+=("$arg")
+            ;;
+            *)
+                extended_options+=("$arg")
+            ;;
+        esac
+    done
+else
+    style=system
+fi
+
+case "$style" in
+    default)
+        fzf_logo="\
+   \e[1;32;40m          _._     \e[1;37;40m  _._
+   \e[1;32;40m         j7~*^    \e[1;37;40m j7~*^
+   \e[1;31;40m zx   \e[1;32;40m  a0bo aod/ \e[1;37;40ma0bo
+   \e[1;31;40m \\\`*b.\e[1;32;40m    M\\\"  \\\`Z7\e[1;37;40m   M\\\"
+   \e[1;31;40m j7/  \e[1;32;40m  ,N'  /7   \e[1;37;40m,N'
+   \e[1;31;40m \\\`'  \e[1;32;40m   ;U  /Ebad\e[1;37;40m ;U
+ \e[0;30;47m command-line FuZzy Finder \e[m"
+        command fzf "${options[@]}" "${extended_options[@]}" \
+            --preview="command printf \"$fzf_logo\""\
+            --preview-window='up:7,noinfo,<7(hidden)' \
+            --preview-border=none
+    ;;
+    --no-logo)
+        command fzf "${options[@]}" "${extended_options[@]}"
+    ;;
+    --version)
+        command echo -e "\
+   \e[1;32;40m          _._     \e[1;37;40m  _._
+   \e[1;32;40m         j7~*^    \e[1;37;40m j7~*^
+   \e[1;31;40m zx   \e[1;32;40m  a0bo aod/ \e[1;37;40ma0bo
+   \e[1;31;40m \`*b.\e[1;32;40m    M\"  \`Z7\e[1;37;40m   M\"
+   \e[1;31;40m j7/  \e[1;32;40m  ,N'  /7   \e[1;37;40m,N'
+   \e[1;31;40m \`'  \e[1;32;40m   ;U  /Ebad\e[1;37;40m ;U
+ \e[0;30;47m command-line FuZzy Finder \e[m"
+        command fzf --version
+    ;;
+    -h | --help)
+        command fzf --help \
+            | LC_ALL=C GREP_COLORS='ms=1;35' command grep --color=always -E '\b[A-Z]+\b|$' \
+            | LC_ALL=C GREP_COLORS='ms=1;36' command grep --color=always -E '\--[a-z]+(-[a-z]+)*|$' \
+            | command alien_fzf --no-input
+    ;;
+    --man)
+        command fzf --man | command alien_cat -n --color=always | command alien_fzf --no-logo
+    ;;
+    system)
+        command fzf "$@"
+    ;;
+esac

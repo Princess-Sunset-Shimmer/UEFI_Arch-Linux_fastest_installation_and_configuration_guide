@@ -1,0 +1,81 @@
+#!/usr/bin/bash
+
+    mount_style=0
+    color_control='--color=auto'
+
+if (( $# > 0 )); then
+        lbmnt=0
+
+    for arg in "$@"; do
+        if [ -b "$arg" ]; then
+            (( $mount_style < 1 )) && mount_style=1
+            filtered_arg+=("$arg")
+        else
+            case "$arg" in
+                -l* | --show-labels)
+                    lbmnt=1
+                    filtered_arg+=("$arg")
+                ;;
+                --make-*)
+                    (( $mount_style < 2 )) && mount_style=2
+                    filtered_arg+=("$arg")
+                ;;
+                -*V* | --version)
+                    (( $mount_style < 3 )) && mount_style=3
+                ;;
+                -*h* | --help)
+                    mount_style=4
+                ;;
+                --color=auto)
+                ;;
+                --color=always)
+                    [[ $color_control != --color=never ]] && color_control='--color=always'
+                ;;
+                --color=never)
+                    color_control='--color=never'
+                ;;
+                *)
+                    filtered_arg+=("$arg")
+                ;;
+            esac
+        fi
+    done
+
+        (( $lbmnt == 0 && $mount_style == 0 )) && mount_style=2
+fi
+
+case "$mount_style" in
+    0)
+        if [[ $color_control == --color=always || -t 1 && $color_control != --color=never ]]; then
+            command mount -v "${filtered_arg[@]}" \
+                | LC_ALL=C GREP_COLORS='ms=1;32' command grep -E --color=always ' on |$' \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep -E --color=always ' type |$' \
+                | LC_ALL=C GREP_COLORS='ms=1;36' command grep -E --color=always '/|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;34' command grep -E --color=always ' \(.+\)|$'
+        else
+            command mount -v "${filtered_arg[@]}"
+        fi
+    ;;
+    1)
+        command mount -v "${filtered_arg[@]}" && command alien_lsblk "$color_control"
+    ;;
+    2)
+        command mount -v "${filtered_arg[@]}" && command alien_findmnt "$color_control" -D --tree
+    ;;
+    3)
+        command mount -V
+    ;;
+    4)
+        if [[ $color_control == --color=always || -t 1 && $color_control != --color=never ]]; then
+            command mount -h \
+                | LC_ALL=C GREP_COLORS='ms=1;31' command grep -E --color=always '\[|\]|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;33' command grep -E --color=always '<[a-z]+>|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;32' command grep -E --color=always '\-[a-zA-Z],|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep -E --color=always '[A-Z][a-z]+:|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;36' command grep -E --color=always '\--[a-z]+-?[a-z]+|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;34' command grep -E --color=always '[A-Z]+=|$'
+        else
+            command mount -h
+        fi
+    ;;
+esac

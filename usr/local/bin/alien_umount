@@ -1,0 +1,59 @@
+#!/usr/bin/bash
+
+    umount_mode=0
+    color_control='--color=auto'
+
+for arg in "$@"; do
+    if [ -b "$arg" ]; then
+        (( $umount_mode < 1 )) && umount_mode=1
+        filtered_arg+=("$arg")
+    else
+        case "$arg" in
+            -*q* | --quiet)
+                (( $umount_mode < 2 )) && umount_mode=2
+                filtered_arg+=("$arg")
+            ;;
+            -*V* | --version)
+                (( $umount_mode < 3 )) && umount_mode=3
+            ;;
+            -*h* | --help)
+                umount_mode=4
+            ;;
+            --color=auto)
+            ;;
+            --color=always)
+                [[ $color_control != --color=never ]] && color_control='--color=always'
+            ;;
+            --color=never)
+                color_control='never'
+            ;;
+            *)
+                filtered_arg+=("$arg")
+            ;;
+        esac
+    fi
+done
+
+case "$umount_mode" in
+    0)
+        command umount -v "${filtered_arg[@]}" && command alien_findmnt "$color_control" -D --tree
+    ;;
+    1)
+        command umount -v "${filtered_arg[@]}" && command alien_lsblk "$color_control"
+    ;;
+    2)
+        command umount "${filtered_arg[@]}"
+    ;;
+    3)
+        command umount -V
+    ;;
+    4)
+        if [[ $color_control == --color=always || -t 1 && $arg != --color=never ]]; then
+            command umount -h \
+                | LC_ALL=C GREP_COLORS='ms=1;32' command grep -E --color=always '\-[a-zA-Z],|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;36' command grep -E --color=always '\--[a-z]+-?[a-z]+|$'
+        else
+            command umount -h
+        fi
+    ;;
+esac

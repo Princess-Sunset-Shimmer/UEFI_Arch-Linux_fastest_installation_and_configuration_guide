@@ -1,0 +1,62 @@
+#!/usr/bin/bash
+
+case "$#" in
+    0)
+        mode=1
+    ;;
+    1)
+        case "$1" in
+        --help)
+            mode=0
+        ;;
+        -l | -L)
+            mode=2
+        ;;
+        -*)
+            mode=1
+        ;;
+        *)
+            mode=0
+        ;;
+        esac
+    ;;
+    2)
+        if [[ $1 == -n || $1 == -s ]]; then
+            mode=1
+        else
+            mode=0
+        fi
+    ;;
+    *)
+        mode=0
+    ;;
+esac
+
+case "$mode" in
+    0)
+        command kill "$@"
+    ;;
+    1)
+        process_identifier=$(
+            command ps -A u --sort=-%mem,-%cpu \
+                | fzf \
+                    --header-lines=1 --header-lines-border=sharp \
+                    --cycle -e -m --ansi --color=base16 --layout=reverse-list --gutter='|' --pointer='[>' \
+                    --info=inline-right --input-border=sharp \
+                    --preview='command free -hlwtv' \
+                    --preview-border=none \
+                    --preview-window='up:7,noinfo,<7(hidden)' \
+                | command awk '{print $2}'
+        )
+        [[ -n $process_identifier ]] && command kill "$@" "$process_identifier"
+    ;;
+    2)
+        if [ -t 1 ]; then
+            command kill -l \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep --color=always -E '[0-9]+\)|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;33' command grep --color=always -E 'SIG|$'
+        else
+            command kill -l
+        fi
+    ;;
+esac

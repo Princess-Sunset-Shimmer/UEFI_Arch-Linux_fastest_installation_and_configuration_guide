@@ -1,0 +1,61 @@
+#!/usr/bin/bash
+
+    mode=0
+    color_require=0
+
+for arg in "$@"; do
+    case "$arg" in
+        --color=auto)
+        ;;
+        --color=always)
+            (( $color_require < 1 )) && color_require=1
+        ;;
+        --color=never)
+            color_require=2
+        ;;
+        --version)
+            (( $mode < 1 )) && mode=1
+        ;;
+        --help)
+            mode=2
+        ;;
+        -n | --number)
+            line_number='^ +[0-9]+'
+            filtered_arg+=("$arg")
+        ;;
+        *)
+            filtered_arg+=("$arg")
+        ;;
+    esac
+done
+
+colorize() {
+    LC_ALL=C GREP_COLORS='ms=1;34' command grep -E --color=always "${line_number}|;|\[|\]|__[a-zA-Z0-9_.@]+__|(::)?[_a-zA-Z]+[0-9.a-z@A-Z_]*:[:0-9.a-z@A-Z_]*|$" \
+        | LC_ALL=C GREP_COLORS='ms=1;33' command grep -E --color=always '0b([01]|_)+|[0-9]+[.0-9]*\$|$' \
+        | LC_ALL=C GREP_COLORS='ms=1;32' command grep -E --color=always '0[xX]([[:xdigit:]]|_*|\.*)+|$' \
+        | LC_ALL=C GREP_COLORS='ms=1;31' command grep -E --color=always '\+|-|\*|/|%|=|<|>|!|&|\||\^|~|$' \
+        | LC_ALL=C GREP_COLORS='ms=1;35' command grep -E --color=always '\bif\b|\bthen\b|\belse\b|\belif\b|\bfi\b|\bendif\b|\bfor\b|\bbreak\b|\bwhile\b|\bdo\b|\bdone\b|\bcase\b|\bin\b|\besac\b|\bfn\b|\bfunc\b|\bfunct\b|\bfunction\b|$' \
+        | LC_ALL=C GREP_COLORS='ms=1;36' command grep -E --color=always '\(|\)|\{|\}|"|`|#|\\|,|$'
+}
+
+case "$mode" in
+    0)
+        if [[ $color_require == 1 || -t 1 && $color_require != 2 ]]; then
+            LC_ALL=C command cat "${filtered_arg[@]}" | colorize
+        else
+            LC_ALL=C command cat "${filtered_arg[@]}"
+        fi
+    ;;
+    1)
+        LC_ALL=C command cat --version
+    ;;
+    2)
+        if [[ $color_require == 1 || -t 1 && $color_require != 2 ]]; then
+            command cat --help \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep -E --color=always '\-[a-zA-Z],|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;36' command grep -E --color=always '\--[a-zA-Z]+(-[a-zA-Z]+)*|$'
+        else
+            command cat --help
+        fi
+    ;;
+esac

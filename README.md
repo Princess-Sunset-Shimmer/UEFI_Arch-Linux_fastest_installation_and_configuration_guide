@@ -737,21 +737,74 @@ alias cp='cp -v'
 alias mv='mv -v'
 alias rm='rm -vf'
 ```
+- pwd alias\
+create a file `/usr/local/bin/alien_pwd` with content below
+```bash
+#!/usr/bin/bash
+
+    color_mode=0
+
+for arg in "$@"; do
+    case "$arg" in
+        --color=auto)
+        ;;
+        --color=always)
+            (( $color_mode < 1 )) && color_mode=1
+        ;;
+        --color=never)
+            color_mode=2
+        ;;
+        --help)
+            command pwd --help
+            exit
+        ;;
+        *)
+            filtered_arg+=("$arg")
+        ;;
+    esac
+done
+
+case "${filtered_arg[@]}" in
+    -P)
+        if [[ $color_mode == 1 || -t 1 && $color_mode != 2 ]]; then
+            command pwd -P | LC_ALL=C GREP_COLORS='ms=1;34' command grep -E --color=always '/|$'
+        else
+            command pwd -P
+        fi
+    ;;
+    *)
+        if [ -L "$PWD" ]; then
+            if [[ $color_mode == 1 || -t 1 && $color_mode != 2 ]]; then
+                command printf "$(command pwd) -> $(command pwd -P)" \
+                    | LC_ALL=C GREP_COLORS='ms=1;34' command grep -E --color=always '/|$' \
+                    | LC_ALL=C GREP_COLORS='ms=1;32' command grep -E --color=always ' -> |$'
+            else
+                command printf "$(command pwd) -> $(command pwd -P)"
+            fi
+        else
+            if [[ $color_mode == 1 || -t 1 && $color_mode != 2 ]]; then
+                command pwd | LC_ALL=C GREP_COLORS='ms=1;34' command grep -E --color=always '/|$'
+            else
+                command pwd
+            fi
+        fi
+    ;;
+esac
+```
+then append `/etc/bash.bashrc` with
+```bash
+alias pwd='alien_pwd'
+```
+- ls alias\
+create a file `/usr/local/bin/alien_pwd` with content below
+```bash
 
 ```
-ls() {
-  command ls --color=always -FAXlh "$@" |\
-  command grep --color=always '^b\|:\|\.\|root\|' |\
-  GREP_COLORS='ms=01;34'\
-  command grep --color=always '^d\|/\|_\|' |\
-  GREP_COLORS='ms=01;32'\
-  command grep --color=always '^total\|-\|>\|' |\
-  GREP_COLORS='ms=01;36'\
-  command grep --color=always '^l\|' |\
-  GREP_COLORS='ms=01;33'\
-  command grep --color=always '^c\|*\|'
-}
-
+then append `/etc/bash.bashrc` with
+```bash
+alias pwd='alien_ls'
+```
+```
 cd() {
   command cd "$@" && ls
 }

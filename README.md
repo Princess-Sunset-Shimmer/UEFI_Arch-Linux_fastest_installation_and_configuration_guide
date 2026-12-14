@@ -796,7 +796,7 @@ then append `/etc/bash.bashrc` with
 alias pwd='alien_pwd'
 ```
 - ls alias\
-create a file `/usr/local/bin/alien_pwd` with content below
+create a file `/usr/local/bin/alien_ls` with content below
 ```bash
 #!/usr/bin/bash
 
@@ -858,11 +858,44 @@ then append `/etc/bash.bashrc` with
 ```bash
 alias pwd='alien_ls'
 ```
-```
-cd() {
-  command cd "$@" && ls
-}
+- cd alias\
+create a file `/usr/local/bin/alien_cd` with content below
+```bash
+#!/usr/bin/bash
 
+    color_mode='--color=auto'
+
+for arg in "$@"; do
+    case "$arg" in
+        --color=auto | --color=always | --color=never)
+            color_mode="$arg"
+        ;;
+        --help)
+            color_mode='help'
+            break
+        ;;
+        *)
+            filtered_arg+=("$arg")
+        ;;
+    esac
+done
+
+if [[ $color_mode == help ]]; then
+    command cd --help
+else
+    command cd "${filtered_arg[@]}"
+    command alien_ls "$color_mode" .
+    command alien_pwd "$color_mode"
+fi
+
+    command unset filtered_arg color_mode
+```
+then append `/etc/bash.bashrc` with
+```bash
+alias pwd='alien_cd'
+```
+
+```
 file() {
   command file "$@" |\
   command grep --color=always 'block\|/\|-\|+\|' |\

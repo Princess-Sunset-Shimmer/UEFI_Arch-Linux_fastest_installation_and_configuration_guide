@@ -1,2 +1,2 @@
 #!/usr/bin/bash
-(($(command tput cols) > 128)) && command fastfetch "$@" || command fastfetch --config "$HOME"/.config/fastfetch/config_small.jsonc "$@"
+(($(command tput cols) > 120)) && command fastfetch "$@" || command fastfetch --config "$HOME"/.config/fastfetch/config_small.jsonc "$@"

@@ -722,19 +722,23 @@ then run `. /etc/bash.bashrc` to see the changes
 Below-Alias require [fzf](https://archlinux.org/packages/extra/x86_64/fzf/) be installed
 ```bash
 alias ip='ip --color=auto'
-alias grep='grep --color=auto'
+alias grep='LC_ALL=C grep --color=auto'
+alias sort='LC_ALL=C sort'
+alias sed='LC_ALL=C sed'
+alias awk='LC_ALL=C awk'
+alias cut='LC_ALL=C cut'
+alias uniq='LC_ALL=C uniq'
+alias tr='LC_ALL=C tr'
+alias comm='LC_ALL=C comm'
+alias wc='LC_ALL=C wc'
 alias diff='diff --color=auto'
-alias pwd="pwd -LP | command grep --color=auto '/\|'"
-alias free='free -ht'
-alias mount='mount -v'
-alias umount='umount -v'
 alias mkdir='mkdir -v'
 alias cp='cp -v'
 alias mv='mv -v'
 alias rm='rm -vf'
-alias ps='ps aux --sort=-%mem,-%cpu | command fzf'
-alias I='su -c'
+```
 
+```
 ls() {
   command ls --color=always -FAXlh "$@" |\
   command grep --color=always '^b\|:\|\.\|root\|' |\

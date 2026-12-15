@@ -856,7 +856,7 @@ esac
 ```
 then append `/etc/bash.bashrc` with
 ```bash
-alias pwd='alien_ls'
+alias ls='alien_ls'
 ```
 - cd alias\
 create a file `/usr/local/bin/alien_cd` with content below
@@ -892,9 +892,165 @@ fi
 ```
 then append `/etc/bash.bashrc` with
 ```bash
-alias pwd='alien_cd'
+alias cd='. /usr/local/bin/alien_cd'
 ```
+- find alias
+the `find` alias requires [fzf](https://archlinux.org/packages/extra/x86_64/fzf/)
+and [vim](https://archlinux.org/packages/extra/x86_64/vim/) be installed
+\
+create a file `/usr/local/bin/alien_cd` with content below
+```bash
+#!/usr/bin/bash
 
+if [ ! -t 1 ]; then
+    command find "$@"
+else
+    for arg in "$@"; do 
+        if [[ ! -e "$arg" && ! -e "${arg/%.all/}" ]]; then
+            command find "$@"
+            return
+        elif [[ $arg == */.all ]]; then
+            type_append=(/tmp/.fd_c /tmp/.fd_b /tmp/.fd_s /tmp/.fd_p)
+            [ -e "$arg" ] && file_path+=("$arg") || file_path+=("${arg/%.all/}")
+        else
+            file_path+=("$arg")
+        fi
+    done
+    file_name=$(
+        {
+            command mkfifo /tmp/.fd_d /tmp/.fd_l /tmp/.fd_f "${type_append[@]}"
+            {
+                command find "${file_path[@]}" -type d -print 2>/dev/null \
+                    | LC_ALL=C GREP_COLORS='ms=1;34' command grep --color=always -E '/|$' >/tmp/.fd_d
+            } &
+            {
+                command find "${file_path[@]}" -type l -print 2>/dev/null \
+                    | LC_ALL=C GREP_COLORS='ms=1;36' command grep --color=always -E '/|$' >/tmp/.fd_l
+            } &
+            {
+                command find "${file_path[@]}" -type f -print 2>/dev/null \
+                    | LC_ALL=C GREP_COLORS='ms=1;32' command grep --color=always -E '/|$' >/tmp/.fd_f
+            } &
+            [[ $type_append == /tmp/.fd_c ]] && {
+                {
+                    command find "${file_path[@]}" -type c -print 2>/dev/null \
+                        | LC_ALL=C GREP_COLORS='ms=1;33' command grep --color=always -E '/|$' >/tmp/.fd_c
+                } &
+                {
+                    command find "${file_path[@]}" -type b -print 2>/dev/null \
+                        | LC_ALL=C GREP_COLORS='ms=1;31' command grep --color=always -E '/|$' >/tmp/.fd_b
+                } &
+                {
+                    command find "${file_path[@]}" -type s -print 2>/dev/null \
+                        | LC_ALL=C GREP_COLORS='ms=1;35' command grep --color=always -E '/|$' >/tmp/.fd_s
+                } &
+                {
+                    command find "${file_path[@]}" -type p -print 2>/dev/null \
+                        | LC_ALL=C GREP_COLORS='ms=1;37' command grep --color=always -E '/|$' >/tmp/.fd_p
+                } &
+            } &
+            command cat "${type_append[@]}" /tmp/.fd_d /tmp/.fd_l /tmp/.fd_f
+            command rm -f "${type_append[@]}" /tmp/.fd_d /tmp/.fd_l /tmp/.fd_f
+        } \
+            | command fzf \
+                --ansi -e --cycle --color=base16 --scheme=path \
+                --info=inline-right --input-border=sharp \
+                --layout=reverse-list --gutter='|' --pointer='[>' \
+                --preview='
+                    case "$(command file -b -L -i {})" in
+                        */directory*)
+                            command alien_ls --color=always {}
+                        ;;
+                        *image/*)
+                            command file -b {}
+                            command chafa --format=symbols --symbols=latin --fill=stipple --colors=16 --dither=diffusion --dither-grain=2x2 --dither-intensity=inf --work=9 {}
+                        ;;
+                        *video/*)
+                            command file -b {}
+                            command ffmpeg -loglevel quiet -nostats -hide_banner -i {} -vf select="eq(n\,128)" -vframes 1 -f image2pipe -vcodec mjpeg - \
+                                | command chafa --format=symbols --symbols=latin --fill=stipple --colors=16 --dither=diffusion --dither-grain=2x2 --dither-intensity=inf --work=9 -
+                        ;;
+                        */zstd*)
+                            command file -b {}
+                            command tar -tf {} >/dev/null 2>&1 && \
+                                command tar -tf {} \
+                            || \
+                            command modinfo {} >/dev/null 2>&1 && \
+                                command modinfo {} \
+                            || \
+                                command zstdcat {}
+                        ;;
+                        */gzip*)
+                            command file -b {}
+                            command tar -tf {} >/dev/null 2>&1 && \
+                                command tar -tf {} \
+                            || \
+                            command modinfo {} >/dev/null 2>&1 && \
+                                command modinfo {} \
+                            || \
+                                command zcat {}
+                        ;;
+                        */x-xz*)
+                            command file -b {}
+                            command tar -tf {} >/dev/null 2>&1 && \
+                                command tar -tf {} \
+                            || \
+                            command modinfo {} >/dev/null 2>&1 && \
+                                command modinfo {} \
+                            || \
+                                command xzcat {}
+                        ;;
+                        */x-bzip2*)
+                            command file -b {}
+                            command tar -tf {} >/dev/bull 2>&1 && command tar -tf {} || command bzcat {}
+                        ;;
+                        *=binary* | *cannot*)
+                            command file -b {}
+                        ;;
+                        *)
+                            command file -b {}
+                            command alien_cat -n --color=always {}
+                        ;;
+                    esac
+                ' \
+                --preview-border=sharp --preview-window='up,60%,<16(hidden)'
+    )
+    if [ -n "$file_name" ]; then
+        case "$(command file -b -L -i "$file_name")" in
+            */directory*)
+                . /usr/local/bin/alien_cd "$file_name"
+                command unset type_append file_path file_name
+                . /usr/local/bin/alien_find .
+            ;;
+            *image/* | *video/* | *audio/*)
+                command mpv \
+                    --scale=ewa_lanczos \
+                    --cscale=ewa_lanczos \
+                    --dscale=mitchell \
+                    --tscale=oversample \
+                    --scale-antiring=1.0 \
+                    --cscale-antiring=1.0 \
+                    --sigmoid-upscaling=yes \
+                    --interpolation=yes \
+                    --audio-normalize-downmix=yes \
+                    --audio-format=float \
+                    --volume-max=100 "$file_name"
+            ;;
+            *=binary* | *cannot*)
+                command alien_file "$file_name"
+            ;;
+            *)
+                command vim "$file_name"
+            ;;
+        esac
+    fi
+    command unset type_append file_path file_name
+fi
+```
+then append `/etc/bash.bashrc` with
+```bash
+alias find='. /usr/local/bin/alien_find'
+```
 ```
 file() {
   command file "$@" |\
@@ -956,31 +1112,8 @@ sha256sum() {
   esac
 }
 ```
-the `find` alias requires [fzf](https://archlinux.org/packages/extra/x86_64/fzf/) and [vim](https://archlinux.org/packages/extra/x86_64/vim/) be installed
-```bash
-find() {
-  case $@ in
-    *-delete*|*-print*|*-fprint*|*-ls*|*-fls*|*-prune*|*-quit*|*-exec*|*-ok*|*--help*|*--version*)
-      command find "$@" ;;
-    *)
-      local line=$(command printf '%*s' $((($COLUMNS - 8))) | command tr ' ' -)
-      local files=$(\
-        command find "$@" 2> /dev/null |\
-        command grep --color=always '\.\|' | GREP_COLORS='ms=01;34'\
-        command grep --color=always '/\|' |\
-        command fzf -m --ansi -e --cycle --color=16 --layout=reverse-list --header=$line --border --border-label=$line\
-          --preview="
-            printf '\e[1;35;40m'
-            file {}
-            echo -e '\e[0;36;40m'$line
-            printf '\e[0;31;40m'
-            [[ -f {} ]] && cat -n {} | GREP_COLORS='ms=01;32' grep --color=always '[0-9]\|' | grep --color=always '+\|-\|*\|/\|%\|=\|>\|<\|&\||\|\^\|~\|'"\
-          --preview-window=up,50% --preview-label=$line --preview-label-pos=bottom
-      )
-      if [[ -f $files ]]; then command file "$files" | command grep -q "text" && command vim "$files" || file "$files"; else command echo "$files"; fi ;;
-  esac
-}
-```
+
+
 ```bash
 history() {
   case $1 in

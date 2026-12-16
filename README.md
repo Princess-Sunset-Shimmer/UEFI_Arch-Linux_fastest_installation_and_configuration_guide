@@ -894,7 +894,7 @@ then append `/etc/bash.bashrc` with
 ```bash
 alias cd='. /usr/local/bin/alien_cd'
 ```
-- find alias
+- find alias\
 the `find` alias requires [fzf](https://archlinux.org/packages/extra/x86_64/fzf/)
 and [vim](https://archlinux.org/packages/extra/x86_64/vim/) be installed
 \
@@ -1051,6 +1051,172 @@ then append `/etc/bash.bashrc` with
 ```bash
 alias find='. /usr/local/bin/alien_find'
 ```
+- lsblk alias\
+create a file `/usr/local/bin/alien_ls` with content below
+```bash
+#!/usr/bin/bash
+
+    color_format=0
+    color_control=0
+
+for arg in "$@"; do
+    case "$arg" in
+        --color=auto)
+        ;;
+        --color=always)
+            (( $color_control < 1 )) && color_control=1
+        ;;
+        --color=never)
+            color_control=2
+        ;;
+        -*J* | --json)
+            (( $color_format < 1 )) && color_format=1
+            filtered_arg+=("$arg")
+        ;;
+        -*H* | --list-columns)
+            (( $color_format < 2 )) && color_format=2
+        ;;
+        --highlight* | -*V* | --version)
+            (( $color_format < 3 )) && color_format=3
+            filtered_arg+=("$arg")
+        ;;
+        -*h* | --help)
+            color_format=4
+        ;;
+        *)
+            filtered_arg+=("$arg")
+        ;;
+    esac
+done
+
+    lsblk_columns=(
+        -e '\bNAME\b'
+        -e '\bALIGNMENT\b'
+        -e '\bID-LINK\b'
+        -e '\bID\b'
+        -e '\bDISC-ALN\b'
+        -e '\bDAX\b'
+        -e '\bDISC-GRAN\b'
+        -e '\bDISK-SEQ\b'
+        -e '\bDISC-MAX\b'
+        -e '\bDISC-ZERO\b'
+        -e '\bFSAVAIL\b'
+        -e '\bFSROOTS\b'
+        -e '\bFSSIZE\b'
+        -e '\bFSTYPE\b'
+        -e '\bFSUSED\b'
+        -e '\bFSUSE\b%'
+        -e '\bFSVER\b'
+        -e '\bGROUP\b'
+        -e '\bHCTL\b'
+        -e '\bHOTPLUG\b'
+        -e '\bKNAME\b'
+        -e '\bLABEL\b'
+        -e '\bLOG-SEC\b'
+        -e '\bMAJ:MIN\b'
+        -e '\bMAJ\b'
+        -e '\bMIN\b'
+        -e '\bMIN-IO\b'
+        -e '\bMODE\b'
+        -e '\bMODEL\b'
+        -e '\bMQ\b'
+        -e '\bOPT-IO\b'
+        -e '\bOWNER\b'
+        -e '\bPARTFLAGS\b'
+        -e '\bPARTLABEL\b'
+        -e '\bPARTN\b'
+        -e '\bPARTTYPE\b'
+        -e '\bPARTTYPENAME\b'
+        -e '\bPARTUUID\b'
+        -e '\bPATH\b'
+        -e '\bPHY-SEC\b'
+        -e '\bPKNAME\b'
+        -e '\bPTTYPE\b'
+        -e '\bPTUUID\b'
+        -e '\bRA\b'
+        -e '\bRAND\b'
+        -e '\bREV\b'
+        -e '\bRM\b'
+        -e '\bRO\b'
+        -e '\bROTA\b'
+        -e '\bRQ-SIZE\b'
+        -e '\bSCHED\b'
+        -e '\bSERIAL\b'
+        -e '\bSIZE\b'
+        -e '\bSTART\b'
+        -e '\bSTATE\b'
+        -e '\bSUBSYSTEMS\b'
+        -e '\bMOUNTPOINT\b'
+        -e '\bMOUNTPOINTS\b'
+        -e '\bTRAN\b'
+        -e '\bTYPE\b'
+        -e '\bUUID\b'
+        -e '\bVENDOR\b'
+        -e '\bWSAME\b'
+        -e '\bWWN\b'
+        -e '\bZONED\b'
+        -e '\bZONE-SZ\b'
+        -e '\bZONE-WGRAN\b'
+        -e '\bZONE-APP\b'
+        -e '\bZONE-NR\b'
+        -e '\bZONE-OMAX\b'
+        -e '\bZONE-AMAX\b'
+        -e '$'
+    )
+
+case "$color_format" in
+    0)
+        if [[ $color_control == 1 || -t 1 && $color_control != 2 ]]; then
+            command lsblk "${filtered_arg[@]}" \
+                | LC_ALL=C GREP_COLORS='ms=1;32' command grep -E --color=always '/| [0-9]+:[0-9]+ | [0-9]+\.?[0-9]*[BKMGTPEZY] |$' \
+                | LC_ALL=C GREP_COLORS='ms=1;34' command grep -E --color=always '`-|\|-|└|├|─| part |([r-][w-][x-]){3}|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep -E --color=always "${lsblk_columns[@]}" \
+                | LC_ALL=C GREP_COLORS='ms=1;36' command grep -E --color=always ' disk | none | [0-9]+% |$' \
+                | LC_ALL=C GREP_COLORS='ms=1;33' command grep -E --color=always '\[SWAP\]| ([[:xdigit:]]+-)+[[:xdigit:]]+ |$'
+        else
+            command lsblk "${filtered_arg[@]}"
+        fi
+    ;;
+    1)
+        if [[ $color_control == 1 || -t 1 && $color_control != 2 ]]; then
+            command lsblk "${filtered_arg[@]}" \
+                | LC_ALL=C GREP_COLORS='ms=1;32' command grep -E --color=always '[0-9]+\.?[0-9]*[BKMGTPEZY]|[0-9]+[:.][0-9]+|[0-9]+%|([[:xdigit:]]+-)+[[:xdigit:]]+|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep -Ei --color=always "${lsblk_columns[@]}" \
+                | LC_ALL=C GREP_COLORS='ms=1;31' command grep -E --color=always '["{}]|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;34' command grep -E --color=always '[:,]|$'
+        else
+            command lsblk "${filtered_arg[@]}"
+        fi
+    ;;
+    2)
+        if [[ $color_control == 1 || -t 1 && $color_control != 2 ]]; then
+            command lsblk -H \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep -E --color=always "${lsblk_columns[@]}" \
+                | LC_ALL=C GREP_COLORS='ms=1;36' command grep -E --color=always ' <[a-z]+\|?[a-z]+> |$'
+        else
+            command lsblk -H
+        fi
+    ;;
+    3)
+        command lsblk "${filtered_arg[@]}"
+    ;;
+    4)
+        if [[ $color_control == 1 || -t 1 && $color_control != 2 ]]; then
+            LC_ALL=C
+            command lsblk -h \
+                | LC_ALL=C GREP_COLORS='ms=1;32' command grep -E --color=always -- '-[[:alpha:]],|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;36' command grep -E --color=always ' --[a-z]+-?[a-z]+ ?(<[a-z]+>)?(\[([[:punct:]]+[a-z]+)+[[:punct:]]+\])?|$'
+        else
+            command lsblk -h
+        fi
+    ;;
+esac
+```
+then append `/etc/bash.bashrc` with
+```bash
+alias lsblk='alien_lsblk'
+```
+
 ```
 file() {
   command file "$@" |\
@@ -1073,13 +1239,6 @@ cat() {
     *)
       command cat "$@" ;;
   esac
-}
-
-lsblk() {
-  command lsblk "$@" |\
-  command grep --color=always ']\|\[\|RM\|RO\|FS\|disk\|%\|\.\|:\|-\|' |\
-  GREP_COLORS='ms=01;34'\
-  command grep --color=always '^NAME\|SIZE\|TYPE\|SWAP\|VER\|AVAIL\|UUID\|USE\|/\|└\|├\|─\|'
 }
 
 lspci() {

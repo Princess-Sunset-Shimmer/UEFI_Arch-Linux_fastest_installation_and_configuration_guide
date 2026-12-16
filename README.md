@@ -1217,7 +1217,7 @@ then append `/etc/bash.bashrc` with
 alias lsblk='alien_lsblk'
 ```
 - findmnt alias\
-
+create a file `/usr/local/bin/alien_findmnt` with content below
 ```bash
 #!/usr/bin/bash
 
@@ -1336,7 +1336,10 @@ case "$color_format" in
     ;;
 esac
 ```
-
+then append `/etc/bash.bashrc` with
+```bash
+alias lsblk='alien_findmnt'
+```
 
 ```
 file() {

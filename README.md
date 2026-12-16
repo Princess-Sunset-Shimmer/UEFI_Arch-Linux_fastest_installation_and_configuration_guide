@@ -898,7 +898,7 @@ alias cd='. /usr/local/bin/alien_cd'
 the `find` alias requires [fzf](https://archlinux.org/packages/extra/x86_64/fzf/)
 and [vim](https://archlinux.org/packages/extra/x86_64/vim/) be installed
 \
-create a file `/usr/local/bin/alien_cd` with content below
+create a file `/usr/local/bin/alien_find` with content below
 ```bash
 #!/usr/bin/bash
 
@@ -1052,7 +1052,7 @@ then append `/etc/bash.bashrc` with
 alias find='. /usr/local/bin/alien_find'
 ```
 - lsblk alias\
-create a file `/usr/local/bin/alien_ls` with content below
+create a file `/usr/local/bin/alien_lsblk` with content below
 ```bash
 #!/usr/bin/bash
 
@@ -1216,6 +1216,127 @@ then append `/etc/bash.bashrc` with
 ```bash
 alias lsblk='alien_lsblk'
 ```
+- findmnt alias\
+
+```bash
+#!/usr/bin/bash
+
+    color_format=0
+    color_control=0
+
+for arg in "$@"; do
+    case "$arg" in
+        --color=auto)
+        ;;
+        --color=always)
+            (( $color_control < 1 )) && color_control=1
+        ;;
+        --color=never)
+            color_control=2
+        ;;
+        -*J* | --json)
+            (( $color_format < 1 )) && color_format=1
+            filtered_arg+=("$arg")
+        ;;
+        -*H* | --list-columns)
+            (( $color_format < 2 )) && color_format=2
+        ;;
+        -*V* | --version)
+            (( $color_format < 3 )) && color_format=3
+        ;;
+        -*h* | --help)
+            color_format=4
+        ;;
+        *)
+            filtered_arg+=("$arg")
+        ;;
+    esac
+done
+
+    findmnt_columns=(
+        -e '\bTARGET\b'
+        -e '\bACTION\b'
+        -e '\bAVAIL\b'
+        -e '\bFREQ\b'
+        -e '\bFSROOT\b'
+        -e '\bFSTYPE\b'
+        -e '\bFS-OPTIONS\b'
+        -e '\bID\b'
+        -e '\bINO.AVAIL\b'
+        -e '\bINO.TOTAL\b'
+        -e '\bINO.USED\b'
+        -e '\bINO.USE\b%'
+        -e '\bLABEL\b'
+        -e '\bMAJ:MIN\b'
+        -e '\bOLD-OPTIONS\b'
+        -e '\bOLD-TARGET\b'
+        -e '\bOPTIONS\b'
+        -e '\bOPT-FIELDS\b'
+        -e '\bPARENT\b'
+        -e '\bPARTLABEL\b'
+        -e '\bPARTUUID\b'
+        -e '\bPASSNO\b'
+        -e '\bPROPAGATION\b'
+        -e '\bSIZE\b'
+        -e '\bSOURCE\b'
+        -e '\bSOURCES\b'
+        -e '\bTID\b'
+        -e '\bUNIQ-ID\b'
+        -e '\bUSED\b'
+        -e '\bUSE\b%'
+        -e '\bUUID\b'
+        -e '\bVFS-OPTIONS\b'
+        -e '$'
+    )
+
+case "$color_format" in
+    0)
+        if [[ $color_control == 1 || -t 1 && $color_control != 2 ]]; then
+            command findmnt "${filtered_arg[@]}" \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep -E --color=always "${findmnt_columns[@]}" \
+                | LC_ALL=C GREP_COLORS='ms=1;36' command grep -E --color=always '\||\|-|`-|│|└|├|─|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;34' command grep -E --color=always '/|,|=|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;33' command grep -E --color=always '[0-9]+.?[0-9]*[BKMGTPEZY]|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;31' command grep -E --color=always '[0-9]+%|$'
+        else
+            command findmnt "${filtered_arg[@]}"
+        fi
+    ;;
+    1)
+        if [[ $color_control == 1 || -t 1 && $color_control != 2 ]]; then
+            command findmnt "${filtered_arg[@]}" \
+                | LC_ALL=C GREP_COLORS='ms=1;33' command grep -E --color=always '[:{},/=]|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep -Ei --color=always -e '"' "${findmnt_columns[@]}"
+        else
+            command findmnt "${filtered_arg[@]}"
+        fi
+    ;;
+    2)
+        if [[ $color_control == 1 || -t 1 && $color_control != 2 ]]; then
+            command findmnt -H \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep -E --color=always "${findmnt_columns[@]}" \
+                | LC_ALL=C GREP_COLORS='ms=1;36' command grep -E --color=always ' <[a-z\|]+> |$'
+        else
+            command findmnt -H
+        fi
+    ;;
+    3)
+        command findmnt -V
+    ;;
+    4)
+        if [[ $color_control == 1 || -t 1 && $color_control != 2 ]]; then
+            command findmnt -h \
+                | LC_ALL=C GREP_COLORS='ms=1;36' command grep -E --color=always '\[|\]|\||$' \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep -E --color=always '[A-Z][a-z ]+:|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;32' command grep -E --color=always -- '-[A-Za-z],|<[a-z]+>|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;34' command grep -E --color=always -- '--[a-z]+-?[a-z]+|$'
+        else
+            command findmnt -h
+        fi
+    ;;
+esac
+```
+
 
 ```
 file() {
@@ -1250,15 +1371,6 @@ lspci() {
   command grep --color=always 'Audio\|' |\
   GREP_COLORS='ms=01;36'\
   command grep --color=always 'USB\|'
-}
-
-findmnt() {
-  command findmnt "$@" |\
-  command grep --color=always 'TARGET\|SOURCE\|FSTYPE\|OPTIONS\|' |\
-  GREP_COLORS='ms=01;36'\
-  command grep --color=always ',\|=\|' |\
-  GREP_COLORS='ms=01;32'\
-  command grep --color=always '/\|'
 }
 
 sha256sum() {

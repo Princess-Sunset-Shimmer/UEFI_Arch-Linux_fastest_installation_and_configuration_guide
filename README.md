@@ -1496,6 +1496,64 @@ then append `/etc/bash.bashrc` with
 ```bash
 alias lsblk='alien_umount'
 ```
+- lspci alias\
+create a file `/usr/local/bin/alien_lspci` with content below
+```bash
+#!/usr/bin/bash
+
+    mode=0
+
+for arg in "$@"; do
+    case "$arg" in
+        --color=auto)
+        ;;
+        --color=always)
+            color=always
+        ;;
+        --color=never)
+            color=never
+        ;;
+        -*xxx*|-*M*|-*Q*|-*F*|-*A*|-*G*|-*O*|-*H*)
+            mode=2
+            filtered_arg+=("$arg")
+        ;;
+        *)
+            (( $mode < 1 )) && mode=1
+            filtered_arg+=("$arg")
+        ;;
+    esac
+done
+
+colorize() {
+    LC_ALL=C GREP_COLORS='ms=1;36' command grep -E --color=always '\b[[:xdigit:]]+[.:][[:xdigit:]]+\b|$' \
+        | LC_ALL=C GREP_COLORS='ms=1;33' command grep -E --color=always -- '-\[|\]-+|\+-|\\-|\||$' \
+        | LC_ALL=C GREP_COLORS='ms=1;31' command grep -E --color=always ',|$'
+}
+
+case "$mode" in
+    0)
+        if [[ -t 1 || $color == always && $color != never ]]; then
+            command lspci -b -k -t -x -vvv -pp -nn -qq | colorize
+        else
+            command lspci -b -k -t -x -vvv -pp -nn -qq
+        fi
+    ;;
+    1)
+        if [[ -t 1 || $color == always && $color != never ]]; then
+            command lspci "${filtered_arg[@]}" | colorize
+        else
+            command lspci "${filtered_arg[@]}"
+        fi
+    ;;
+    2)
+        command lspci "${filtered_arg[@]}"
+    ;;
+esac
+```
+then append `/etc/bash.bashrc` with
+```bash
+alias lsblk='alien_lspci'
+```
 
 
 ```
@@ -1520,17 +1578,6 @@ cat() {
     *)
       command cat "$@" ;;
   esac
-}
-
-lspci() {
-  command lspci -tvvv "$@" |\
-  command grep --color=always ']\|\[\|+\|-\||\|\\\|/\|' |\
-  GREP_COLORS='ms=01;34'\
-  command grep --color=always '\.\|:\|,\|' |\
-  GREP_COLORS='ms=01;35'\
-  command grep --color=always 'Audio\|' |\
-  GREP_COLORS='ms=01;36'\
-  command grep --color=always 'USB\|'
 }
 
 sha256sum() {

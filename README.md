@@ -1624,6 +1624,64 @@ then append `/etc/bash.bashrc` with
 ```bash
 alias lsblk='alien_cat'
 ```
+- sha256sum alias\
+create a file `/usr/local/bin/alien_sha256sum` with content below
+```bash
+#!/usr/bin/bash
+
+    mode=0
+
+for arg in "$@"; do
+    case "$arg" in
+        --color=auto | -t | --text)
+        ;;
+        --color=always)
+            [[ $color != never ]] && color=always
+        ;;
+        --color=never)
+            color=never
+        ;;
+        -b | --binary|--)
+            filtered_arg+=("$arg")
+        ;;
+        --tag)
+            (( $mode < 1 )) && mode=1
+            filtered_arg+=("$arg")
+        ;;
+        -*)
+            mode=2
+            filtered_arg+=("$arg")
+        ;;
+        *)
+            filtered_arg+=("$arg")
+        ;;
+    esac
+done
+
+case "$mode" in
+    0)
+        if [[ -t 1 || $color == always && $color != never ]]; then
+            LC_ALL=C command awk '{print " \033[0;92;100m" $1 " \033[0;96;100m" $2 "\033[0m"}' <(command sha256sum "${filtered_arg[@]}")
+        else
+            command sha256sum "${filtered_arg[@]}"
+        fi
+    ;;
+    1)
+        if [[ -t 1 || $color == always && $color != never ]]; then
+            LC_ALL=C command awk '{print " \033[0;94;100m" $1 " \033[0;96;100m" $2 " \033[0;91;100m" $3 " \033[0;92;100m" $4 "\033[0m"}' <(command sha256sum "${filtered_arg[@]}")
+        else
+            command sha256sum "${filtered_arg[@]}"
+        fi
+    ;;
+    2)
+        command sha256sum "${filtered_arg[@]}"
+    ;;
+esac
+```
+then append `/etc/bash.bashrc` with
+```bash
+alias lsblk='alien_sha256sum'
+```
 
 ```
 file() {
@@ -1637,15 +1695,6 @@ file() {
   command grep --color=always 'character\|'
 }
 
-sha256sum() {
-  case $@ in
-  *-c*|*--check*|*--tag*|*--help*|*--version*)
-    command sha256sum "$@" ;;
-  *)
-    command sha256sum "$@"
-    command echo -e '\e[1;32;40m----------------------------------------------------------------\e[m\n' ;;
-  esac
-}
 ```
 
 

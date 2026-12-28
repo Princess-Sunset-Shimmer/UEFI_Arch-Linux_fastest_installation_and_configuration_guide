@@ -189,9 +189,10 @@ install ***dnscrypt-proxy***
 - - - -
 `note`: default config file `/etc/dnscrypt-proxy/dnscrypt-proxy.toml` works well out of box, you can optionally config it as your need
 - - - -
-rewrite `/etc/resolv.conf` with contents below\
+rewrite `/etc/resolv.conf` with contents below
 ```asm
-nameserver 127.0.0.1 options edns0 ndots:1 single-request-reopen
+nameserver 127.0.0.1
+ options edns0 ndots:1 single-request-reopen
 ```
 and make `/etc/resolv.conf` immutable
 ```c

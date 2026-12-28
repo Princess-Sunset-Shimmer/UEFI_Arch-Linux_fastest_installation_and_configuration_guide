@@ -1682,21 +1682,64 @@ then append `/etc/bash.bashrc` with
 ```bash
 alias lsblk='alien_sha256sum'
 ```
+- file alias\
+create a file `/usr/local/bin/alien_file` with content below
+```bash
+#!/usr/bin/bash
 
+    mode=0
+    color=0
+
+for arg in "$@"; do
+    case "$arg" in
+        -*F | --separator | -b | --brief | -S | --no-sandbox | -C | --compile | -d | --debug | -v | --version)
+            (( $mode < 1 )) && mode=1
+        ;;
+        --color=auto)
+        ;;
+        --color=always)
+            (( $color < 1 )) && color=1
+        ;;
+        --color=never)
+            color=2
+        ;;
+        --help)
+            mode=2
+        ;;
+        *)
+            filtered_arg+=("$arg")
+        ;;
+    esac
+done
+
+case "$mode" in
+    0)
+        if [[ $color == 1 || -t 1 && $color != 2 ]]; then
+            command file -F ' > <' "${filtered_arg[@]}" \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep --color=always -E '^.+>|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;33' command grep --color=always -E ' <.+|$'
+        else
+            command file -F ' > <' "${filtered_arg[@]}"
+        fi
+    ;;
+    1)
+        command file "$@"
+    ;;
+    2)
+        if [[ $color == 1 || -t 1 && $color != 2 ]]; then
+            command file --help \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep --color=always -E -- '-[a-zA-Z0],|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;33' command grep --color=always -E -- '--[0a-z-]+|$'
+        else
+            command file --help
+        fi
+    ;;
+esac
 ```
-file() {
-  command file "$@" |\
-  command grep --color=always 'block\|/\|-\|+\|' |\
-  GREP_COLORS='ms=01;34'\
-  command grep --color=always 'directory\|:\|\.\|,\|#\|)\|(\|_\|' |\
-  GREP_COLORS='ms=01;36'\
-  command grep --color=always 'link\|' |\
-  GREP_COLORS='ms=01;33'\
-  command grep --color=always 'character\|'
-}
-
+then append `/etc/bash.bashrc` with
+```bash
+alias lsblk='alien_file'
 ```
-
 
 ```bash
 history() {

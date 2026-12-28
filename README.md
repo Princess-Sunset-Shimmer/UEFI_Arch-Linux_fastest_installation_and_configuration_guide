@@ -2126,9 +2126,28 @@ create a file `/usr/local/bin/alien_fastfetch` with content below
 ```
 create a file `/usr/local/bin/alien_clear` with content below
 ```bash
+#!/usr/bin/bash
+
+case "$1" in
+    '')
+        command clear
+        command tput cup 4 0
+        command alien_fastfetch
+    ;;
+    *)
+        command clear "$@"
+    ;;
+esac
+```
+then append `/etc/bash.bashrc` with
+```bash
+alias lsblk='alien_fastfetch'
+alias clear='alien_clear'
 ```
 - - - -
-then you can use `clear` command as `fastfetch`.\
+this enable fastfetch automatic switch configfile to small while terminal too small\
+now clear screen will flush screen with fastfetch\
+and you can use `clear` command as `fastfetch`.\
 you even can feed `fastfetch` **--options** to `clear` command
 - - - -
 - generate [top](https://en.wikipedia.org/wiki/Top_(software)) command Config-File

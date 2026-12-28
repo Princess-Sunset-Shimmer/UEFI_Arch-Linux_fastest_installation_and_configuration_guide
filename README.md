@@ -2118,10 +2118,14 @@ create `~/.config/fastfetch/config_small.jsonc` file tith Below-Contents:\
 `note`: Thanks for [Carter Li](https://github.com/CarterLi) and other Related-Developers, Configuration like Above has been added to ***Official-Fastfetch-Exsamples***\
 now you can directly test it by run `fastfetch --load-config examples/22.jsonc` along with trying out other developer's config too
 - - - -
-add Below-Alias to `/etc/bash.bashrc`
+clear alias and fastfetch alias\
+create a file `/usr/local/bin/alien_fastfetch` with content below
 ```bash
-alias fastfetch='ffsc="--config $HOME/.config/fastfetch/config_small.jsonc"; (( $COLUMNS > 128 )) && ffsc=""; fastfetch $ffsc'
-alias clear='clear; command tput cup 4 0; fastfetch'
+#!/usr/bin/bash
+(($(command tput cols) > 120)) && command fastfetch "$@" || command fastfetch --config "$HOME"/.config/fastfetch/config_small.jsonc "$@"
+```
+create a file `/usr/local/bin/alien_clear` with content below
+```bash
 ```
 - - - -
 then you can use `clear` command as `fastfetch`.\

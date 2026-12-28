@@ -1856,25 +1856,24 @@ then append `/etc/bash.bashrc` with
 ```bash
 alias lsblk='alien_kill'
 ```
-
+- free alias\
+create a file `/usr/local/bin/alien_free` with content below
 ```bash
-history() {
-  case $1 in
-    '') local hcmd=$(\
-      command history |\
-      command grep --color=always '[0-9]\|' |\
-      command fzf --ansi --color=16 -e --layout=reverse-list --cycle --border --header=$(\
-      command printf '%*s' $((($COLUMNS - 8))) |\
-      command tr ' ' -) |\
-      command awk '{$1=""}1')
-      command printf '\n'; eval $hcmd ;;
-    -h|help|--help)
-      command history --help |\
-      command grep --color=always '\[\|\]\|\-\|' ;;
-    *)
-      command history $@ ;;
-  esac
-}
+#!/usr/bin/bash
+(( $# < 1 )) && free -hlwtv || free "$@"
+```
+then append `/etc/bash.bashrc` with
+```bash
+alias lsblk='alien_free'
+```
+- history alias\
+create a file `/usr/local/bin/alien_free` with content below
+```bash
+
+```
+then append `/etc/bash.bashrc` with
+```bash
+alias lsblk='. /usr/local/bin/alien_history'
 ```
 
 - fzf

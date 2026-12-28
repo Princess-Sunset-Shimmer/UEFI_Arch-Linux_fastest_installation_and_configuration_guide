@@ -1740,6 +1740,52 @@ then append `/etc/bash.bashrc` with
 ```bash
 alias lsblk='alien_file'
 ```
+- ps alias\
+create a file `/usr/local/bin/alien_ps` with content below
+```bash
+#!/usr/bin/bash
+
+if [ ! -t 1 ]; then
+    command ps "$@"
+elif (( $# ==  0 )); then
+    command ps -A u --sort=-%mem,-%cpu | fzf \
+        --header-lines=1 --header-lines-border=sharp \
+        --cycle -e -m --ansi --color=base16 --layout=reverse-list --gutter='|' --pointer='[>' \
+        --info=inline-right --input-border=sharp \
+        --preview='command free -hlwtv' \
+        --preview-border=none \
+        --preview-window='up:7,noinfo,<7(hidden)'
+else
+    mode=0
+    for arg in "$@"; do
+        case "$arg" in
+            *f*)
+                if [[ "$arg" != -*f* ]] && [[ "$arg" != --forest ]]; then
+                    mode=1
+                fi
+            ;;
+            -V | V | --version | --help)
+                mode=1
+            ;;
+        esac
+    done
+    if (( $mode == 0 )); then
+        command ps "$@" | fzf \
+            --header-lines=1 --header-lines-border=sharp \
+            --cycle -e -m --ansi --color=base16 --layout=reverse-list --gutter='|' --pointer='[>' \
+            --info=inline-right --input-border=sharp \
+            --preview='command free -hlwtv' \
+            --preview-border=none \
+            --preview-window='up:7,noinfo,<7(hidden)'
+    else
+        command ps "$@"
+    fi
+fi
+```
+then append `/etc/bash.bashrc` with
+```bash
+alias lsblk='alien_ps'
+```
 
 ```bash
 history() {

@@ -1786,6 +1786,76 @@ then append `/etc/bash.bashrc` with
 ```bash
 alias lsblk='alien_ps'
 ```
+- kill alias\
+create a file `/usr/local/bin/alien_kill` with content below
+```bash
+#!/usr/bin/bash
+
+case "$#" in
+    0)
+        mode=1
+    ;;
+    1)
+        case "$1" in
+        --help)
+            mode=0
+        ;;
+        -l | -L)
+            mode=2
+        ;;
+        -*)
+            mode=1
+        ;;
+        *)
+            mode=0
+        ;;
+        esac
+    ;;
+    2)
+        if [[ $1 == -n || $1 == -s ]]; then
+            mode=1
+        else
+            mode=0
+        fi
+    ;;
+    *)
+        mode=0
+    ;;
+esac
+
+case "$mode" in
+    0)
+        command kill "$@"
+    ;;
+    1)
+        process_identifier=$(
+            command ps -A u --sort=-%mem,-%cpu \
+                | fzf \
+                    --header-lines=1 --header-lines-border=sharp \
+                    --cycle -e -m --ansi --color=base16 --layout=reverse-list --gutter='|' --pointer='[>' \
+                    --info=inline-right --input-border=sharp \
+                    --preview='command free -hlwtv' \
+                    --preview-border=none \
+                    --preview-window='up:7,noinfo,<7(hidden)' \
+                | command awk '{print $2}'
+        )
+        [[ -n $process_identifier ]] && command kill "$@" "$process_identifier"
+    ;;
+    2)
+        if [ -t 1 ]; then
+            command kill -l \
+                | LC_ALL=C GREP_COLORS='ms=1;35' command grep --color=always -E '[0-9]+\)|$' \
+                | LC_ALL=C GREP_COLORS='ms=1;33' command grep --color=always -E 'SIG|$'
+        else
+            command kill -l
+        fi
+    ;;
+esac
+```
+then append `/etc/bash.bashrc` with
+```bash
+alias lsblk='alien_kill'
+```
 
 ```bash
 history() {
@@ -1805,33 +1875,8 @@ history() {
       command history $@ ;;
   esac
 }
-kill() {
-  case $1 in
-    -l|-L)
-      shift 1
-      command kill -l $@ |\
-      command grep --color=always '[0-9]\|' ;;
-    -h|help|--help)
-      command kill --help |\
-      command grep --color=always '\-\|\[\|\]\||\|' ;;
-    *)
-      if [[ -n $2 ]]
-        then command kill $@
-        else
-          local pid=$(\
-            command ps aux --sort=-%mem,-%cpu |\
-            command fzf -m -e --color=16 --cycle --layout=reverse-list --border\
-              --header=$(command printf '%*s' $((($COLUMNS - 8))) |\
-            command tr ' ' -) |\
-            command awk '{print $2}'
-          )
-          [[ -n $pid ]] && command kill $1 $pid
-      fi ;;
-  esac
-}
 ```
-add Above-Alias to your `/etc/bash.bashrc` file\
-then you can run `. /etc/bash.bashrc` to see the changes
+
 - fzf
 
 install [fzf]()
